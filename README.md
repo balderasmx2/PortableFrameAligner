@@ -7,18 +7,13 @@ Rebuild the timing and framing of one reference shot from an alternate version. 
 Use Linux with Python 3.12+, NumPy, OpenCV with SIFT, FFmpeg and ffprobe (prores_ks, libx264 and libvpx), a browser and Zenity for the optional file picker. For a clean Linux environment with pip, use the following commands from the extracted folder.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+/usr/bin/python3 -m venv --copies .venv-local
+.venv-local/bin/python -I -m pip install --only-binary=:all: -r requirements.txt
 chmod +x launch.sh go
 ./launch.sh --demo
 ```
 
-On the original GB10 the project environment already exists. To recreate it from an interpreter with these packages available, run the first command once.
-
-```
-python3 -m venv --without-pip --system-site-packages .venv
-./launch.sh --demo
-```
+Use system Python on Linux with venv support. This creates a dedicated environment within the project. Installation requires the packages or a local wheel cache. The launchers restrict executable lookup to /usr/bin and /bin. Subsequent runs are offline.
 
 For this unequal-length demo leave Lock frame indices unchecked. Drag the green task into Perplexity Local and send. Allow only the expected project operations. Local file access may trigger a prompt. Keep the server running while you review. The page polls the current case. Launch with two absolute file paths to use other clips, or select Choose clips, first the reference and then the take. A new selection creates a new case. Finish an active run before switching. Reopen an existing case with ./launch.sh followed by its ID.
 
@@ -28,12 +23,10 @@ For this unequal-length demo leave Lock frame indices unchecked. Drag the green 
 id=$(./go register /path/plate.mov /path/take.mov)
 ./go "$id"
 ./go "$id" analyze
-./go "$id" frames 0 4
-./go "$id" render
-./go "$id" verify
+./go "$id" render-check
 ```
 
-The agent selects ranges and can choose qc for previews alone. A final go CASE review "English findings" locks the case after verification. Cite timecode, frame numbers, uncertainties and manual follow-ups. Failed checks do not certify anything. inputs.json, events.jsonl, state.json and alignment.json stay in runs/CASE. The trace records CLI actions, without authenticating who ran them. Keep runs private.
+The first call returns up to 24 contiguous exception ranges, plus counts, hashes and the weakest fits. EDGE counts are summarized separately. Use frames FIRST LAST only for detail. The agent can choose render-check or qc-check, both of which verify source and output hashes before review. Separate render, qc and verify remain available. A normal drag task takes three CLI calls including the review. Local permission prompts depend on Perplexity. Stop if it requests a different interpreter. Do not grant general access to a Python installation. After verification, use review with the actual report as a single quoted argument. The review locks the case. A preview check covers hashes only. Zero measured master frames is expected for previews. Cite timecode, frame numbers, uncertainties and manual follow-ups. Failed checks do not certify anything. inputs.json, events.jsonl, state.json and alignment.json stay in runs/CASE. The trace records CLI actions, without authenticating who ran them. Keep runs private.
 
 ## Inspect the conform
 
@@ -47,7 +40,7 @@ Use a single progressive, square-pixel SDR shot with stable texture, 5–600 fra
 
 ## Reproduce
 
-Run OPENBLAS_NUM_THREADS=1 .venv/bin/python -B test_alignment.py for the generated camera and timing fixture. It leaves an isolated case and files in runs. No external service is needed for that engineering test.
+Run OPENBLAS_NUM_THREADS=1 .venv-local/bin/python -EsB -m unittest -v for the generated camera and timing fixture. It leaves an isolated case and files in runs. No external service is needed for that engineering test.
 
 ## Performance transfer and fixed crop
 
@@ -63,7 +56,7 @@ The separate crop pass keeps the original review intact.
 ./go CASE crop
 ./go CASE crop inspect
 ./go CASE crop render
-./go CASE crop review "English findings"
+./go CASE crop review "$report"
 ```
 
-Run OPENBLAS_NUM_THREADS=1 .venv/bin/python -B -m unittest for alignment and crop tests.
+Run OPENBLAS_NUM_THREADS=1 .venv-local/bin/python -B -m unittest for alignment and crop tests.

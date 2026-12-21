@@ -2,5 +2,6 @@
 set -eu
 cd "$(dirname "$0")"
 export OPENBLAS_NUM_THREADS=1
-if [[ ${2:-} == crop ]]; then exec .venv/bin/python -B exposure.py "$@"; fi
-exec .venv/bin/python -B workflow.py "$@"
+export PATH=/usr/bin:/bin
+if [[ ${2:-} == crop ]]; then exec .venv-local/bin/python -EsB exposure.py "$@"; fi
+exec .venv-local/bin/python -EsB workflow.py "$@"

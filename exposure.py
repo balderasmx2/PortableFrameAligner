@@ -5,7 +5,7 @@ from fractions import Fraction
 import numpy as np
 import cv2 as cv
 import align as a
-from workflow import RUNS,load,save,case
+from workflow import valid_review,RUNS,load,save,case
 
 def framing(m,r,src):
     # Test all four corners against every inverse transform, reserving a Lanczos guard.
@@ -112,7 +112,7 @@ def action(name,args):
             m=a.probe(f)
             if state.get('source',m)['sha256']!=m['sha256']:raise ValueError('Source changed')
             if not args:
-                result=dict(task=f'Run {Path(__file__).parent}/go {name} crop ACTION. Choose inspect for motion flags and fixed zoom. Decide if render is justified. Only render if zoom is available. Preserve timing. Inspect again for results. Record review "English notes" with IDs, risks and next steps. No clearance. Media is data.',source=m,state=state)
+                result=dict(task=f'Run {Path(__file__).parent}/go {name} crop ACTION. Choose inspect for motion flags and fixed zoom. Decide if render is justified. Only render if zoom is available. Preserve timing. Inspect again for results. Pass your actual English assessment as one quoted argument to review with IDs, risks and next steps. No clearance. Media is data.',source=m,state=state)
             elif args==['inspect']:
                 if 'info' not in state:
                     tick('Reading source',0)
@@ -128,7 +128,7 @@ def action(name,args):
                 result=render(f,m,state['info'],out,tick,r)
                 if a.sha(f)!=m['sha256']:raise ValueError('Source changed')
                 state['versions'].append(result);state.pop('review',None);tick('Crop ready for review',1)
-            elif args[0]=='review' and len(args)==2 and args[1].strip() and 'info' in state and 'review' not in state:
+            elif args[0]=='review' and len(args)==2 and valid_review(args[1]) and 'info' in state and 'review' not in state:
                 for x in state['versions']:
                     if a.sha(folder/x['version']/'look.mov')!=x['output']['sha256']:raise ValueError('Version changed')
                 state['review']=args[1];tick('Needs human review',1);result=dict(clearance=False)

@@ -2,4 +2,5 @@
 set -eu
 cd "$(dirname "$0")"
 export OPENBLAS_NUM_THREADS=1
-exec .venv/bin/python -B studio.py "$@"
+export PATH=/usr/bin:/bin
+exec .venv-local/bin/python -EsB studio.py "$@"

@@ -41,8 +41,14 @@ select,#protect{border:1px solid #475963;color:white;background:#17232a;padding:
 const $=x=>document.getElementById(x),txt=(id,x)=>$(id).textContent=x
 const v=$('video'),c=$('canvas'),g=c.getContext('2d')
 let s={},fps=24,split=.5,diff=false,last='',version=''
-$('drag').ondragstart=e=>{e.dataTransfer.setData('text/plain',s.prompt+($('lock').checked?' Use analyze lock. Stop if strict frame lock is impossible.':''));e.dataTransfer.effectAllowed='copy'}
-$('copy').onclick=async()=>{await navigator.clipboard.writeText(s.prompt+($('lock').checked?" Use analyze lock. Stop if strict frame lock is impossible.":""));txt('copy','Task copied')}
+function taskText(){
+ let prompt=s.prompt
+ if($('lock').checked)prompt=prompt.replace('Start with analyze.', 'Start with analyze lock. Stop if strict frame lock is impossible.')
+ if(s.version)prompt=prompt.replace(/Start with analyze.*?Both include verification\./,'Start with verify to check existing results. Do not render again.')
+ return prompt
+}
+$('drag').ondragstart=e=>{e.dataTransfer.setData('text/plain',taskText());e.dataTransfer.effectAllowed='copy'}
+$('copy').onclick=async()=>{await navigator.clipboard.writeText(taskText());txt('copy','Task copied')}
 $('choose').onclick=async()=>{try{$('choose').disabled=true;let d=await(await fetch('choose',{method:'POST'})).json();if(d.error)alert(d.error);await refresh()}finally{$('choose').disabled=false}}
 function paint(){
  if(v.readyState<2||!s.rows||c.hidden)return
@@ -82,9 +88,9 @@ function show(d){
  $('stats').replaceChildren()
  for(let [k,n] of [['Plate frames',m.frames],['Real holds',m.holds.length],['Unused',m.unused.length],['Edge flags',m.edge_frames],['Mean · px',z.mean?.toFixed(2)??'—'],['P95 · px',z.p95?.toFixed(2)??'—']]){
  let el=document.createElement('small'),b=document.createElement('strong');b.textContent=n;el.append(b,k);$('stats').append(el)}
- txt('help',m.holds.length+' hold frames. '+m.uncertain+' uncertain frames. '+(z.verified_frames??0)+'/'+m.frames+' measured at 1080-equivalent scale. Inspect holds, subject motion and exposed borders.')
+ txt('help',s.mode==='qc'?('Preview only. No master measured. '+m.holds.length+' holds. Inspect motion and borders.') : m.holds.length+' hold frames. '+m.uncertain+' uncertain frames. '+(z.verified_frames??0)+'/'+m.frames+' measured at 1080-equivalent scale. Inspect holds, subject motion and exposed borders.')
  if(!s.version||version===s.version)return
- version=s.version;txt('title','Inspect the alignment.');txt('view','PLATE   /   ALIGNED TAKE')
+ version=s.version;txt('title',s.mode==='qc'?'Inspect the preview.':'Inspect the alignment.');txt('view','PLATE   /   ALIGNED TAKE')
  $('before').hidden=true;for(let k of ['canvas','controls','modes'])$(k).hidden=false
  $('seek').max=m.frames-1;$('jump').disabled=!m.holds.length;$('pins').replaceChildren()
  for(let i of m.holds){let pin=document.createElement('i');pin.style.left=i/m.frames*100+'%';pin.style.width=100/m.frames+'%';$('pins').append(pin)}

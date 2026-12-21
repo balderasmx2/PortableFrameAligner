@@ -1,6 +1,7 @@
 import unittest
 import demo
-from workflow import load,act,core
+from workflow import load,act
+import align as core
 from pathlib import Path
 
 class Alignment(unittest.TestCase):
