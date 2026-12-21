@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portable Frame Aligner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1013;color:#eef4f4;font:15px/1.5 system-ui;--a:#80f3cb;--b:#ffb46b;--line:#2c363d}
+main{max-width:1460px;margin:auto;padding:0 4vw 36px}header,.bar,footer,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:23px 0;border-bottom:1px solid var(--line)}header b{font-size:18px;letter-spacing:-.6px}.mark{border:2px solid var(--a);box-shadow:5px -5px 0 -2px #0b1013,5px -5px var(--a);width:21px;height:16px;margin:5px 8px 0 0}
+.push{margin-left:auto}.mono,small,label,footer{font:12px/1.55 monospace;letter-spacing:.45px;color:#9cabb5}.mint{color:var(--a)}h1{font-size:clamp(28px,3.1vw,48px);letter-spacing:-1.7px;line-height:1.1;margin:12px 0 22px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:22px;margin:30px 0}
+aside,article{background:#131b20;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+aside{padding:21px;align-self:start}section{min-width:0}button,a,#drag{font:600 13px system-ui;padding:10px 14px;border:1px solid #38464d;background:#1a242a;cursor:pointer;border-radius:8px;color:inherit;text-decoration:none}
+button:hover,a:hover,.on{color:var(--a);border-color:var(--a)}#drag{cursor:grab;font-size:16px;background:var(--a);padding:21px 10px;color:#071a15;text-align:center;margin:12px 0 8px}#drag:active{cursor:grabbing}#copy{background:none;border:none;width:100%;color:#b5c7cb}
+p{font-size:14px;color:#bbcad0;overflow-wrap:anywhere}hr{border:none;border-top:1px solid var(--line);margin:19px 0}
+.bar{padding:14px 16px}.screen{background:#07090b;position:relative;aspect-ratio:16/9;display:flex;align-items:center}
+figure{margin:0;width:50%;position:relative}img{width:100%;display:block}figcaption{position:absolute;top:8px;left:8px;background:#10181ce6;padding:4px 9px;border-radius:4px;font:12px monospace}#before{display:flex;width:100%;align-items:center;gap:2px}canvas{width:100%;max-height:57vh;object-fit:contain;cursor:ew-resize;touch-action:none}
+.controls{padding:16px}.controls button{padding:8px 12px}.track{width:100%;position:relative;height:30px;background:#202f36;border-radius:5px;overflow:hidden}
+.track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.track i{position:absolute;height:100%;background:var(--b)}#head{background:white;width:2px}
+#names{padding:16px 0;word-break:break-all}#status{font-weight:600;font-size:19px;overflow-wrap:anywhere}
+progress{width:100%;accent-color:var(--a);height:8px}#stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}strong{display:block;font:23px monospace}.amber{color:var(--b)}#downloads{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#note{white-space:pre-wrap}
+footer{border-top:1px solid var(--line);padding:16px 0}[hidden]{display:none!important}@media(max-width:880px){.grid{grid-template-columns:1fr}aside{grid-row:1}#stats{grid-template-columns:repeat(4,1fr)}}
+select,#protect{border:1px solid #475963;color:white;background:#17232a;padding:12px;border-radius:8px}#finish video{display:block;width:100%;max-height:52vh;margin:20px 0}#send{font-weight:700;color:#091416;background:var(--a);display:inline-block;border-radius:8px;cursor:grab;padding:16px 22px}#finish h2{font-size:32px;margin:6px 0}#message{color:var(--b)}</style>
+<main><header><div class="mark"></div><b>Portable Frame Aligner</b><span class="push mono mint" id="live">● LOCAL</span><button id="choose">＋ Align pair</button></header>
+<div class="grid"><section><small id="id"></small><h1 id="title">Match the take to the plate.</h1>
+<article><div class="bar"><span id="view" class="mono">INPUTS / FIRST FRAMES</span><div class="push" id="modes" hidden><button class="on" id="wipe">Wipe</button> <button id="diff">Difference ×2</button></div></div>
+<div class="screen" id="screen"><div id="before"><figure><img id="a"><figcaption>01 / PLATE</figcaption></figure><figure><img id="b"><figcaption>02 / TAKE</figcaption></figure></div><video muted playsinline hidden id="video"></video><canvas hidden id="canvas"></canvas></div>
+<div id="controls" class="controls" hidden><div class="track" id="track"><span id="pins"></span><i id="head"></i><input aria-label="Frame" id="seek" type="range" min="0" value="0"></div>
+<button id="prev">‹</button><button id="play">Play</button><button id="next">›</button><button class="amber" id="jump">Next hold</button><span id="frame" class="mono push"></span></div></article>
+<div id="names" class="mono"></div><div id="downloads"></div><p id="note"></p><div id="finish" hidden>
+<hr><label class="mint">MOTION &nbsp; / &nbsp; BORDER CHECK</label>
+<h2>One crop for the whole shot.</h2>
+<p>Inspect movement against the plate. A fixed center crop covers exposed borders while preserving every timing decision. Limit 1.25×.</p>
+<div id="send" draggable="true">⠿ &nbsp; Drag crop check to Perplexity ↗</div>
+<p id="message"></p><div id="issues"></div><div id="comp"></div><div id="versions"></div><p style="white-space:pre-wrap" id="final"></p>
+</div>
+</section>
+<aside><label class="mint">01 &nbsp; / &nbsp; PERPLEXITY LOCAL</label>
+<div id="task"><p><input type="checkbox" id="lock"> Lock frame indices 1:1<br><small>Equal frame counts and rates only</small></p><div draggable="true" id="drag">⠿ &nbsp; Drag to Perplexity ↗</div><button id="copy">Copy task instead</button>
+<p>Drop into Local chat and press Send. Only the task and case ID travel. Keep this window open for results.</p></div>
+<hr><label>02 &nbsp; / &nbsp; CASE ACTIVITY</label><div id="status">Connecting…</div><progress max="1" value="0" id="prog"></progress><div id="stats"></div><p id="detail"></p>
+<hr><label>03 &nbsp; / &nbsp; HUMAN REVIEW</label><p id="help">Check the alignment on moving subjects and inspect exposed borders. Orange marks show repeated frames.</p></aside></div>
+<footer>PICTURE ONLY &nbsp; / &nbsp; REAL FRAMES &nbsp; / &nbsp; NO INTERPOLATION<span class="push">LOCAL WORKSPACE &nbsp; • &nbsp; NO AUTOMATIC CLEARANCE</span></footer></main>
+<script>
+const $=x=>document.getElementById(x),txt=(id,x)=>$(id).textContent=x
+const v=$('video'),c=$('canvas'),g=c.getContext('2d')
+let s={},fps=24,split=.5,diff=false,last='',version=''
+$('drag').ondragstart=e=>{e.dataTransfer.setData('text/plain',s.prompt+($('lock').checked?' Use analyze lock. Stop if strict frame lock is impossible.':''));e.dataTransfer.effectAllowed='copy'}
+$('copy').onclick=async()=>{await navigator.clipboard.writeText(s.prompt+($('lock').checked?" Use analyze lock. Stop if strict frame lock is impossible.":""));txt('copy','Task copied')}
+$('choose').onclick=async()=>{try{$('choose').disabled=true;let d=await(await fetch('choose',{method:'POST'})).json();if(d.error)alert(d.error);await refresh()}finally{$('choose').disabled=false}}
+function paint(){
+ if(v.readyState<2||!s.rows||c.hidden)return
+ const w=c.width,h=c.height,x=Math.round(w*split)
+ g.drawImage(v,diff?2*w:w,0,w,h,0,0,w,h)
+ if(!diff){if(x)g.drawImage(v,0,0,x,h,0,0,x,h);g.fillStyle='#80f3cb';g.fillRect(x-1,0,2,h)}
+ let i=Math.min(s.rows.length-1,Math.floor(v.currentTime*fps+.001)),r=s.rows[i]
+ $('seek').value=i;$('head').style.left=i/s.rows.length*100+'%'
+ txt('frame',r.tc+' · F'+i+' → F'+r.src_frame+' · '+r.method)
+ txt('detail','Frame '+i+'   /   '+(r.flags||'Direct')+'   /   ΔX '+r.offset_x+'   ΔY '+r.offset_y+' px')
+}
+function loop(){paint();if(!v.paused)requestAnimationFrame(loop)}
+v.onloadeddata=()=>{c.width=v.videoWidth/3;c.height=v.videoHeight-54;$('screen').style.aspectRatio=c.width+'/'+c.height;paint()}
+v.onseeked=paint;v.onplay=()=>{txt('play','Pause');loop()};v.onpause=()=>txt('play','Play')
+v.onerror=()=>txt('detail','Preview unavailable in this browser. Download QC below.')
+function seek(i){v.pause();v.currentTime=(Math.max(0,Math.min(s.rows.length-1,i))+.25)/fps}
+$('play').onclick=()=>v.paused?v.play():v.pause()
+$('prev').onclick=()=>seek(+$('seek').value-1);$('next').onclick=()=>seek(+$('seek').value+1)
+$('seek').oninput=e=>seek(+e.target.value)
+$('jump').onclick=()=>{let h=s.measurements.holds;seek(h.find(i=>i>+$('seek').value)??h[0])}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)}
+function move(e){split=Math.max(0,Math.min(1,e.offsetX/c.clientWidth));paint()}
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e)}
+for(const id of ['wipe','diff'])$(id).onclick=()=>{diff=id==='diff';$('wipe').classList.toggle('on',!diff);$('diff').classList.toggle('on',diff);paint()}
+function show(d){
+ if(s.case&&d.case!==s.case){location.reload();return}
+ if(!s.case){$('a').src='0.jpg?'+d.case;$('b').src='1.jpg?'+d.case}
+ s=d;txt('id','CASE  /  '+s.case);txt('status',s.status);$('prog').value=s.progress
+ txt('names','01   '+s.plate+'     /     02   '+s.take)
+ $('task').hidden=!!s.decision;txt('note',s.decision||'')
+ finish(d)
+ if(!s.measurements)return
+ $('lock').disabled=true;$('lock').checked=!!s.measurements.locked
+ const m=s.measurements,t=s.meta[0],z=s.verify||{}
+ const [num,den=1]=t.fps.split('/');fps=num/den
+ txt('names',$('names').textContent+'    •    '+t.w+' × '+t.h+'  /  '+fps.toFixed(3)+' fps')
+ $('stats').replaceChildren()
+ for(let [k,n] of [['Plate frames',m.frames],['Real holds',m.holds.length],['Unused',m.unused.length],['Edge flags',m.edge_frames],['Mean · px',z.mean?.toFixed(2)??'—'],['P95 · px',z.p95?.toFixed(2)??'—']]){
+ let el=document.createElement('small'),b=document.createElement('strong');b.textContent=n;el.append(b,k);$('stats').append(el)}
+ txt('help',m.holds.length+' hold frames. '+m.uncertain+' uncertain frames. '+(z.verified_frames??0)+'/'+m.frames+' measured at 1080-equivalent scale. Inspect holds, subject motion and exposed borders.')
+ if(!s.version||version===s.version)return
+ version=s.version;txt('title','Inspect the alignment.');txt('view','PLATE   /   ALIGNED TAKE')
+ $('before').hidden=true;for(let k of ['canvas','controls','modes'])$(k).hidden=false
+ $('seek').max=m.frames-1;$('jump').disabled=!m.holds.length;$('pins').replaceChildren()
+ for(let i of m.holds){let pin=document.createElement('i');pin.style.left=i/m.frames*100+'%';pin.style.width=100/m.frames+'%';$('pins').append(pin)}
+ v.src='preview.webm?'+version
+ $('downloads').replaceChildren()
+ for(let [key,name] of [['matched.mov','ProRes HQ'],['overlay.mp4','QC video'],['blend.mp4','50/50 blend'],['map.csv','Frame map'],['match.md','Report']]){
+ if(key==='matched.mov'&&s.mode!=='render')continue
+ let a=document.createElement('a');a.href=key;a.download=s.case+'-'+key;a.textContent=name+' ↓';$('downloads').append(a)}
+}
+$('send').ondragstart=e=>{e.dataTransfer.setData('text/plain',s.finish);e.dataTransfer.effectAllowed='copy'}
+function finish(d){
+ $('finish').hidden=!(d.checked&&d.mode==='render')
+ if($('finish').hidden)return
+ const z=d.looks
+ if(!z)return
+ txt('message',z.status)
+ if(!z.info)return
+ const n=z.info
+ txt('message',z.status+'  ·  '+n.frames+' frames  ·  '+n.cut_candidates.length+' possible cuts'+('  ·  '+(n.zoom?'Fixed zoom '+n.zoom+'×':'Crop exceeds limit')+'  ·  '+n.motion_alerts.length+' motion flags  ·  '+n.unmeasured.length+' unmeasured transitions'))
+ if(!$('issues').children.length){
+  let warning=document.createElement('p');warning.className='amber'
+  warning.textContent=n.alignment_holds.length+' missing positions covered by holds. Compare motion on the uncropped wipe. Local motion estimates cannot verify acting or identity.'
+  $('issues').append(warning)
+  for(let f of n.motion_alerts.slice(0,16)){
+    let btn=document.createElement('button');btn.textContent='↖ F'+f;btn.onclick=()=>{seek(f);$('screen').scrollIntoView({block:'center'})};$('issues').append(btn)
+  }
+ }
+ if(!$('comp').children.length)$('comp').innerHTML='<p><a href="movement.csv" download>Motion flags ↓</a></p>'
+ for(const x of z.versions){
+  if($(x.version))continue
+  let panel=document.createElement('div');panel.id=x.version
+  panel.innerHTML='<hr><b></b><video loop muted controls preload="metadata"></video><a>ProRes HQ ↓</a> <a>Frame map ↓</a>'
+  panel.querySelector('b').textContent='FIXED CROP  /  '+x.poses+' frames  ·  '+x.zoom+'×  ·  '+x.version
+  panel.querySelector('video').src=x.version+'/look.webm'
+  panel.querySelectorAll('a').forEach((a,i)=>a.href=x.version+(i?'/exposure.csv':'/look.mov'))
+  $('versions').prepend(panel)
+ }
+ txt('final',z.review||'')
+}
+
+async function refresh(){try{let r=await fetch('state');if(!r.ok)throw Error();let data=await r.text();if(last!==data){show(JSON.parse(data));last=data}txt('live','● LOCAL')}catch{txt('live','○ RECONNECTING')}}
+async function poll(){await refresh();setTimeout(poll,1200)}poll()
+</script></html>
